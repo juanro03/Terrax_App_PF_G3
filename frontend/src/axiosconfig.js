@@ -13,10 +13,20 @@ export const api = axios.create({
 // ---- Interceptor de auth (mismo para ambas instancias) ----
 const BACKEND_HOSTS = ["127.0.0.1:8000", "localhost:8000"];
 
+const esBackend = (config) =>
+  BACKEND_HOSTS.includes(new URL(config.url || "", config.baseURL).host);
+
+function cerrarSesion() {
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
+  if (!window.location.pathname.startsWith("/login")) {
+    window.location.href = "/login";
+  }
+}
+
 async function authInterceptor(config) {
   // La sesión solo se manda a nuestro backend, nunca a servicios externos
-  const destino = new URL(config.url || "", config.baseURL);
-  if (!BACKEND_HOSTS.includes(destino.host)) return config;
+  if (!esBackend(config)) return config;
 
   let token = localStorage.getItem("accessToken");
   const refreshToken = localStorage.getItem("refreshToken");
@@ -35,11 +45,7 @@ async function authInterceptor(config) {
         localStorage.setItem("accessToken", token);
       } catch (error) {
         console.error("Error al refrescar token:", error);
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
-        if (!window.location.pathname.startsWith("/login")) {
-          window.location.href = "/login";
-        }
+        cerrarSesion();
         throw error;
       }
     }
@@ -49,6 +55,20 @@ async function authInterceptor(config) {
   return config;
 }
 
+// El backend rechazó la sesión guardada: ya no sirve, hay que volver a entrar
+function sesionRechazada(error) {
+  if (
+    error.response?.status === 401 &&
+    esBackend(error.config) &&
+    error.config.headers?.Authorization
+  ) {
+    cerrarSesion();
+  }
+  return Promise.reject(error);
+}
+
+http.interceptors.response.use((r) => r, sesionRechazada);
+api.interceptors.response.use((r) => r, sesionRechazada);
 http.interceptors.request.use(authInterceptor, (e) => Promise.reject(e));
 api.interceptors.request.use(authInterceptor, (e) => Promise.reject(e));
 

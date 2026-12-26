@@ -1,15 +1,26 @@
 import os
 from pathlib import Path
 from datetime import timedelta
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 
-# Cargar archivo .env
-load_dotenv()
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-d_m)p$37e2e^r8as(eq@@*(m-*i%r^@o_&o@z^=&9m!6k$168w'
+# Las claves viven en backend/.env, que no se sube a Git (ver .env.example)
+load_dotenv(BASE_DIR / ".env")
+
+
+def env_obligatoria(nombre):
+    valor = os.getenv(nombre)
+    if not valor:
+        raise ImproperlyConfigured(
+            f"Falta {nombre}. Copiá backend/.env.example como backend/.env y completalo."
+        )
+    return valor
+
+
+SECRET_KEY = env_obligatoria("SECRET_KEY")
 DEBUG = True
 ALLOWED_HOSTS = []
 
@@ -88,11 +99,11 @@ AUTHENTICATION_BACKENDS = [
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'NAME': 'terrax_db',
-        'USER': 'postgres',
-        'PASSWORD': 'admin',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'NAME': os.getenv("DB_NAME", "terrax_db"),
+        'USER': os.getenv("DB_USER", "postgres"),
+        'PASSWORD': env_obligatoria("DB_PASSWORD"),
+        'HOST': os.getenv("DB_HOST", "localhost"),
+        'PORT': os.getenv("DB_PORT", "5432"),
     }
 }
 
@@ -116,8 +127,8 @@ FRONTEND_RESET_PASSWORD_URL = "http://localhost:3000/reset-password"
 EMAIL_BACKEND      = "backend.email_backend.UnverifiedTLSEmailBackend"
 EMAIL_HOST         = "smtp.gmail.com"
 EMAIL_PORT         = 587
-EMAIL_HOST_USER     = "terrax.app@gmail.com"
-EMAIL_HOST_PASSWORD = "qpvkabvwflsiiatc"
+EMAIL_HOST_USER     = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS      = True
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
@@ -141,4 +152,4 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 
-OPENWEATHER_API_KEY = "bb506ce6bfb32335624845c3512d3a72"
+OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY", "")

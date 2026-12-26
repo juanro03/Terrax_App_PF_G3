@@ -15,7 +15,7 @@ import {
 import useUserLocation from "../../hooks/useUserLocation.js";
 
 
-const API_KEY = "bb506ce6bfb32335624845c3512d3a72";
+const API_KEY = process.env.REACT_APP_OPENWEATHER_API_KEY;
 
 // Iconos según condición (con colores, sin fondo)
 const getWeatherIcon = (main, size = 60) => {

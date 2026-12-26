@@ -71,7 +71,7 @@ pip install -r requirements.txt
 
 Es necesario tener la Base de Datos Postgresql para poder realizar este paso, para ello:
 
-### (Asegurarse de tener la misma configuración (usuario, contraseña, puerto, nombre) que el archivo settings.py para poder realizar la conexión con el backend)
+### (Los datos de conexión van en el archivo `backend/.env`, como se explica más abajo)
 
 ## 🐘 Crear la base de datos en PostgreSQL
 
@@ -83,7 +83,7 @@ Es necesario tener la Base de Datos Postgresql para poder realizar este paso, pa
 
 ```sql
 CREATE DATABASE terrax_db;
-CREATE USER admin WITH PASSWORD 'admin';
+CREATE USER admin WITH PASSWORD 'elegí-una-contraseña';
 GRANT ALL PRIVILEGES ON DATABASE terrax_db TO admin;
 ```
 
@@ -95,29 +95,15 @@ GRANT ALL PRIVILEGES ON DATABASE terrax_db TO admin;
 - Name: terrax_db
 - Owner: terrax_user (o crealo si no existe)
 
-### Configurar Django para usar PostgreSQL
-Abrí el archivo backend/terrax_app/settings.py.
+### Configurar las claves del backend
 
-Asegurarse que la configuración de la base de datos en el archivo settings.py sea:
+Las claves no están en el código. En la carpeta `backend`, copiá el archivo de ejemplo:
 
 ```bash
-SITE_ID = 1
-AUTHENTICATION_BACKENDS = (
-    'allauth.account.auth_backends.AuthenticationBackend',  
-    'django.contrib.auth.backends.ModelBackend',
-)
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'NAME': 'terrax_db',
-        'USER': 'postgres',
-        'PASSWORD': 'admin',
-        'HOST': 'localhost',
-        'PORT': '5432',
-    }
-}
+cp .env.example .env
 ```
+
+Abrí `backend/.env` y completá los valores: la clave de Django, el usuario y la contraseña de tu PostgreSQL, el correo y la clave del clima. El archivo `.env` es privado y Git lo ignora: no lo subas ni lo compartas por chat.
 
 Aplica las migraciones para configurar las tablas de la base de datos:
 
@@ -162,6 +148,16 @@ npm install (o npm i)
 ```bash
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 ```
+
+### Paso 3: Configurar la clave del clima
+
+En la carpeta `frontend`, copiá el archivo de ejemplo y completá la clave:
+
+```bash
+cp .env.example .env
+```
+
+Si cambiás el `.env`, reiniciá `npm start`.
 
 ### Paso 4: Ejecutar el Servidor de Desarrollo
 

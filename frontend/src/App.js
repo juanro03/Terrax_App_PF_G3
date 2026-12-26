@@ -8,6 +8,7 @@ import Calendario from "./components/Calendario/Calendario";
 import VerUsuarios from "./components/Usuarios/VerUsuarios";
 import Sidebar from "./components/Inicio/Sidebar";
 import AdminRoute from "./components/Auth/AdminRoute";
+import RutaPrivada from "./components/Auth/RutaPrivada";
 import Perfil from "./components/Usuarios/Perfil";
 import Calculadora from "./components/Calculadora/Calculadora";
 import ProductosInicio from "./components/Productos/ProductosInicio";
@@ -61,43 +62,46 @@ function AppContent() {
         <Routes location={location}>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<Login />} />
-          <Route path="/inicio" element={<Inicio />} />
-          <Route path="/calendario" element={<Calendario />} />
-          <Route path="/tareas" element={<TareasAgricolas />} />
-          <Route path="/vercampos" element={<VerCampos />} />
-          <Route path="/campos/:campoId/lotes" element={<VerLotesWrapper />} />
-          <Route path="/perfil" element={<Perfil />} />
-          <Route path="/calculadora" element={<Calculadora />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/productos" element={<ProductosInicio />} />
-          <Route path="/productos/agregar" element={<ProductosForm />} />
-          <Route path="/productos/ver" element={<ProductosLista />} />
-          <Route path="/reportes" element={<Reportes />} />
-          <Route path="/tareas/trazabilidad" element={<TrazabilidadEmbed />} />
 
-          <Route path="/lote/:loteId" element={<DetalleLote />} />
-          {/*<Route
-            path="/lotes/:loteId/historial"
-            element={<HistorialCampanias />}
-          />*/}
-          <Route path="/alertas" element={<AlertasClimaticas />} />
-          <Route
-            path="/usuarios"
-            element={
-              <AdminRoute>
-                <VerUsuarios />
-              </AdminRoute>
-            }
-          />
-          <Route path="/estadisticas" element={<Estadisticas />} />
-          <Route
-            path="/dashboard"
-            element={
-              <AdminRoute>
-                <Dashboard />
-              </AdminRoute>
-            }
-          />
+          <Route element={<RutaPrivada />}>
+            <Route path="/inicio" element={<Inicio />} />
+            <Route path="/calendario" element={<Calendario />} />
+            <Route path="/tareas" element={<TareasAgricolas />} />
+            <Route path="/vercampos" element={<VerCampos />} />
+            <Route path="/campos/:campoId/lotes" element={<VerLotesWrapper />} />
+            <Route path="/perfil" element={<Perfil />} />
+            <Route path="/calculadora" element={<Calculadora />} />
+            <Route path="/productos" element={<ProductosInicio />} />
+            <Route path="/productos/agregar" element={<ProductosForm />} />
+            <Route path="/productos/ver" element={<ProductosLista />} />
+            <Route path="/reportes" element={<Reportes />} />
+            <Route path="/tareas/trazabilidad" element={<TrazabilidadEmbed />} />
+
+            <Route path="/lote/:loteId" element={<DetalleLote />} />
+            {/*<Route
+              path="/lotes/:loteId/historial"
+              element={<HistorialCampanias />}
+            />*/}
+            <Route path="/alertas" element={<AlertasClimaticas />} />
+            <Route
+              path="/usuarios"
+              element={
+                <AdminRoute>
+                  <VerUsuarios />
+                </AdminRoute>
+              }
+            />
+            <Route path="/estadisticas" element={<Estadisticas />} />
+            <Route
+              path="/dashboard"
+              element={
+                <AdminRoute>
+                  <Dashboard />
+                </AdminRoute>
+              }
+            />
+          </Route>
         </Routes>
       </div>
     </div>
