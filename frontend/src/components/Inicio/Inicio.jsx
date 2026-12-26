@@ -90,7 +90,24 @@ const Inicio = () => {
                       Mis Campos
                     </Button>
                   )}
-
+                  {userRol === "admin" && (
+                  <Button
+                    variant="success"
+                    size="lg"
+                    onClick={() => navigate("/usuarios")}
+                  >
+                    Usuarios
+                  </Button>
+                  )}
+                  {userRol === "admin" && (
+                  <Button
+                    variant="success"
+                    size="lg"
+                    onClick={() => navigate("/dashboard")}
+                  >
+                    Panel de Control
+                  </Button>
+                  )}
                   <Button
                     variant="success"
                     size="lg"
@@ -98,13 +115,16 @@ const Inicio = () => {
                   >
                     Reportes
                   </Button>
-                  <Button
-                    variant="success"
-                    size="lg"
-                    onClick={() => navigate("/calendario")}
-                  >
-                    Calendario
-                  </Button>
+                  
+                  {userRol === "productor" && (
+                    <Button
+                      variant="success"
+                      size="lg"
+                      onClick={() => navigate("/calendario")}
+                    >
+                      Calendario
+                    </Button>
+                  )}
                   <Button
                     variant="success"
                     size="lg"

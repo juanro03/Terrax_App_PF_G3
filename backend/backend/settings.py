@@ -18,7 +18,7 @@ REST_FRAMEWORK = {
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
     "UNICODE_JSON": False,
-    "STRICT_JSON": True,  # fuerza a que NaN / Infinity den error antes de llegar al renderizado
+    "STRICT_JSON": True,  
 }
 
 SIMPLE_JWT = {
@@ -44,7 +44,8 @@ INSTALLED_APPS = [
     'tareas',
     'productos',
     'reportes',
-]
+    'dashboard',
+    ]
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
@@ -136,4 +137,4 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 
-OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY")
+OPENWEATHER_API_KEY = "bb506ce6bfb32335624845c3512d3a72"

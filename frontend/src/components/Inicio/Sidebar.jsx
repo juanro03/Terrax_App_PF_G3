@@ -13,10 +13,10 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Dropdown } from "react-bootstrap";
 import { useUser } from "../../UserContext";
 import { FaStackOverflow } from "react-icons/fa";
-import { Sprout } from "lucide-react";
+import { Sprout, LayoutDashboard } from "lucide-react";
 import { useState } from "react";
 import SolicitarServicio from "../campos/SolicitarServicio";
-
+import Dashboard from "../Estadisticas/Dashboard";
 function SidebarItem({ icon, label, isOpen, to, onClick }) {
   const location = useLocation();
   const active = location.pathname.startsWith(to);
@@ -28,9 +28,10 @@ function SidebarItem({ icon, label, isOpen, to, onClick }) {
         title={label}
         onClick={onClick}
         className={`nav-link d-flex align-items-center rounded w-100 text-white 
-          ${isOpen
-            ? "gap-4 justify-content-start ps-2"
-            : "justify-content-center"
+          ${
+            isOpen
+              ? "gap-4 justify-content-start ps-2"
+              : "justify-content-center"
           } 
           ${active ? "active bg-white bg-opacity-25" : ""}`}
       >
@@ -59,8 +60,9 @@ export default function Sidebar({ isOpen, setIsOpen }) {
   return (
     <>
       <div
-        className={`bg-success text-white shadow-sm transition-all p-3 d-flex flex-column justify-content-between rounded-end ${isOpen ? "" : "collapsed-sidebar"
-          }`}
+        className={`bg-success text-white shadow-sm transition-all p-3 d-flex flex-column justify-content-between rounded-end ${
+          isOpen ? "" : "collapsed-sidebar"
+        }`}
         style={{
           position: "fixed",
           top: 0,
@@ -73,10 +75,11 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         <div>
           {/* Logo + botón colapsar */}
           <div
-            className={`d-flex align-items-center mb-3 mt-3 ${isOpen
-              ? "justify-content-start px-2 gap-2"
-              : "justify-content-center"
-              }`}
+            className={`d-flex align-items-center mb-3 mt-3 ${
+              isOpen
+                ? "justify-content-start px-2 gap-2"
+                : "justify-content-center"
+            }`}
           >
             <div>
               <button
@@ -118,7 +121,8 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                 label="Mis campos"
                 isOpen={isOpen}
                 to="/VerCampos"
-              />)}
+              />
+            )}
             <SidebarItem
               icon={<BarChart2 size={18} />}
               label="Reportes"
@@ -133,18 +137,22 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                 to="/tareas"
               />
             )}
-            <SidebarItem
-              icon={<Calendar size={18} />}
-              label="Calendario"
-              isOpen={isOpen}
-              to="/calendario"
-            />
-            <SidebarItem
-              icon={<FaStackOverflow size={18} />}
-              label="Productos"
-              isOpen={isOpen}
-              to="/productos"
-            />
+            {usuario.rol === "productor" && (
+              <SidebarItem
+                icon={<Calendar size={18} />}
+                label="Calendario"
+                isOpen={isOpen}
+                to="/calendario"
+              />
+            )}
+            {usuario.rol === "productor" && (
+              <SidebarItem
+                icon={<FaStackOverflow size={18} />}
+                label="Productos"
+                isOpen={isOpen}
+                to="/productos"
+              />
+            )}
             <SidebarItem
               icon={<FlaskConical size={18} />}
               label="Calculadora"
@@ -159,20 +167,20 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                 to="/alertas"
               />
             )}
-            {usuario.rol === "productor" && (
+            {usuario.rol === "admin" && (
               <SidebarItem
-                icon={<i class="bi bi-bar-chart-line"></i>}
-                label="Mis Estadísticas"
+                icon={<User size={18} />}
+                label="Usuarios"
                 isOpen={isOpen}
-                to="/estadisticas"
+                to="/usuarios"
               />
             )}
             {usuario.rol === "admin" && (
               <SidebarItem
-                icon={<User size={18} />}
+                icon={<LayoutDashboard size={18} />}
                 label="Panel de control"
                 isOpen={isOpen}
-                to="/usuarios"
+                to="/dashboard"
               />
             )}
           </ul>
@@ -182,22 +190,26 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         <div className="d-flex flex-column">
           {/* Botón Solicitar Servicio justo encima del usuario */}
           <div
-            className={`d-flex ${isOpen ? "justify-content-start" : "justify-content-center"
-              } mb-2`}
+            className={`d-flex ${
+              isOpen ? "justify-content-start" : "justify-content-center"
+            } mb-2`}
           >
-            <button
-              onClick={() => setShowModal(true)}
-              className={`btn btn-outline-light d-flex align-items-center gap-2 w-100 ${isOpen ? "px-3" : "justify-content-center"
-                }`}
-              style={{
-                borderRadius: "8px",
-                fontSize: "1rem",
-                fontWeight: 500,
-              }}
-            >
-              <Wrench size={18} />
-              {isOpen && <span>Solicitar Servicio</span>}
-            </button>
+            {usuario.rol === "productor" && (
+
+              <button
+                onClick={() => setShowModal(true)}
+                className={`btn btn-outline-light d-flex align-items-center gap-2 w-100 ${isOpen ? "px-3" : "justify-content-center"
+                  }`}
+                style={{
+                  borderRadius: "8px",
+                  fontSize: "1rem",
+                  fontWeight: 500,
+                }}
+              >
+                <Wrench size={18} />
+                {isOpen && <span>Solicitar Servicio</span>}
+              </button>
+            )}
           </div>
 
           {/* Renderizar modal */}
