@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios from "../axiosconfig";
 
 const API_URL = "http://localhost:8000";
 
@@ -20,11 +20,14 @@ export const getDashboardStats = async () => {
   // crear request
   pendingRequest = axios.get(`${API_URL}/dashboard/stats/`);
 
-  const res = await pendingRequest;
-  cachedStats = res.data;
-  pendingRequest = null;
-
-  return res;
+  try {
+    const res = await pendingRequest;
+    cachedStats = res.data;
+    return res;
+  } finally {
+    // si falla, la próxima llamada vuelve a intentarlo
+    pendingRequest = null;
+  }
 };
 
 // opcional si después querés refrescar

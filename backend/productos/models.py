@@ -1,6 +1,15 @@
+from django.conf import settings
 from django.db import models
 
 class Producto(models.Model):
+    # Sin propietario = catálogo común, visible para todos
+    propietario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="productos",
+        null=True,
+        blank=True,
+    )
     nombre = models.CharField(max_length=100, blank=True, null=True)  # Ahora opcional
     tipo = models.CharField(max_length=100, blank=True, null=True)
     categoria = models.CharField(max_length=100)

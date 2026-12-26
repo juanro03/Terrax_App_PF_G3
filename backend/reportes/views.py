@@ -6,12 +6,13 @@ from rest_framework.permissions import IsAuthenticated
 from .models import Reporte, Anotacion
 from .serializers import ReporteSerializer, AnotacionSerializer
 
+from usuarios.permissions import EsAdminOSoloLectura, filtrar_por_propietario
 from lotes.models import Lote  # para validaciones / filtros
 
 class ReporteViewSet(viewsets.ModelViewSet):
     queryset = Reporte.objects.all()
     serializer_class = ReporteSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [EsAdminOSoloLectura]
 
     def get_queryset(self):
         user = self.request.user
@@ -29,10 +30,6 @@ class ReporteViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
-        user = self.request.user
-        if user.rol != 'admin':
-            raise ValidationError("Solo los administradores pueden crear reportes.")
-
         campo = serializer.validated_data['campo']
         lote = serializer.validated_data['lote']
         productor = serializer.validated_data['productor']
@@ -42,12 +39,6 @@ class ReporteViewSet(viewsets.ModelViewSet):
         if lote.campo != campo:
             raise ValidationError("El lote no pertenece al campo indicado.")
         serializer.save()
-
-    def destroy(self, request, *args, **kwargs):
-        user = request.user
-        if user.rol != 'admin':
-            raise ValidationError("Solo los administradores pueden eliminar reportes.")
-        return super().destroy(request, *args, **kwargs)
 
 
 # ====== NUEVO: Anotaciones por LOTE ======
@@ -59,28 +50,11 @@ class LoteAnotacionViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        user = self.request.user
-
-        # Base: solo anotaciones creadas por este usuario
-        qs = Anotacion.objects.select_related("lote", "lote__campo")
-        if getattr(user, "rol", None) != "admin":
-            qs = qs.filter(creado_por=user)
-
-        # Filtro opcional por lote (cuando el endpoint es /lotes/<id>/anotaciones/)
-        lote_pk = self.kwargs.get("lote_pk") or self.request.query_params.get("lote")
-        if lote_pk:
-            qs = qs.filter(lote_id=lote_pk)
-
-        return qs.order_by("creado_en")
-
-    """
-    /api/lotes/<lote_pk>/anotaciones/
-    """
-    serializer_class = AnotacionSerializer
-    "permission_classes = [IsAuthenticated]"
-
-    def get_queryset(self):
-        qs = Anotacion.objects.all()
+        qs = filtrar_por_propietario(
+            Anotacion.objects.select_related("lote", "lote__campo"),
+            self.request.user,
+            "lote__campo__propietario",
+        )
         lote_pk = self.kwargs.get("lote_pk") or self.request.query_params.get("lote")
         if lote_pk:
             qs = qs.filter(lote_id=lote_pk)
@@ -91,7 +65,9 @@ class LoteAnotacionViewSet(viewsets.ModelViewSet):
         if not lote_pk:
             raise ValidationError("Debe indicar el lote.")
         try:
-            Lote.objects.get(pk=lote_pk)
+            filtrar_por_propietario(
+                Lote.objects.all(), self.request.user, "campo__propietario"
+            ).get(pk=lote_pk)
         except Lote.DoesNotExist:
             raise ValidationError("Lote inválido.")
 
@@ -116,7 +92,9 @@ class ReporteAnotacionProxyViewSet(viewsets.ReadOnlyModelViewSet):
         if not rep_id:
             return Anotacion.objects.none()
         try:
-            reporte = Reporte.objects.select_related("lote").get(pk=rep_id)
+            reporte = filtrar_por_propietario(
+                Reporte.objects.all(), self.request.user, "productor"
+            ).get(pk=rep_id)
         except Reporte.DoesNotExist:
             return Anotacion.objects.none()
         return Anotacion.objects.filter(lote_id=reporte.lote_id)

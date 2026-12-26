@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Line, Bar } from "react-chartjs-2";
 import { getDashboardStats } from "../../services/dashboardservice";
-import axios from "axios";
+import axios from "../../axiosconfig";
 
 import {
   Chart as ChartJS,

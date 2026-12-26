@@ -11,7 +11,13 @@ export const api = axios.create({
 });
 
 // ---- Interceptor de auth (mismo para ambas instancias) ----
+const BACKEND_HOSTS = ["127.0.0.1:8000", "localhost:8000"];
+
 async function authInterceptor(config) {
+  // La sesión solo se manda a nuestro backend, nunca a servicios externos
+  const destino = new URL(config.url || "", config.baseURL);
+  if (!BACKEND_HOSTS.includes(destino.host)) return config;
+
   let token = localStorage.getItem("accessToken");
   const refreshToken = localStorage.getItem("refreshToken");
 
@@ -22,7 +28,7 @@ async function authInterceptor(config) {
     if (payload.exp < now && refreshToken) {
       try {
         // uso axios "crudo" para evitar loop de interceptores
-        const res = await axios.post("http://127.0.0.1:8000/api/auth/token/refresh/", {
+        const res = await axios.post("http://127.0.0.1:8000/api/auth/refresh/", {
           refresh: refreshToken,
         });
         token = res.data.access;

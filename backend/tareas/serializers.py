@@ -1,8 +1,9 @@
 from rest_framework import serializers
 from tareas.models import Tarea
+from usuarios.permissions import ValidaPropietarioMixin
 
 
-class TareaSerializer(serializers.ModelSerializer):
+class TareaSerializer(ValidaPropietarioMixin, serializers.ModelSerializer):
     # Campos extra SOLO lectura
     lote_nombre = serializers.CharField(source="lote.nombre", read_only=True)
     campo_nombre = serializers.CharField(source="lote.campo.nombre", read_only=True)

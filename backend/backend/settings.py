@@ -17,6 +17,10 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    # Todo pide iniciar sesión salvo que la vista indique lo contrario
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
     "UNICODE_JSON": False,
     "STRICT_JSON": True,  
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams, Link } from "react-router-dom";
-import axios from "axios";
+import axios from "../../axiosconfig";
 import dayjs from "dayjs";
 import { FaArrowLeft, FaDownload, FaFileAlt } from "react-icons/fa";
 import { Modal, Button, Row, Col, Form } from "react-bootstrap";

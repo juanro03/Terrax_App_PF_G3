@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect, useRef } from "react";
-import axios from "axios";
+import axios from "../../axiosconfig";
 import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import dayjs from "dayjs";
 import "./DetalleLote.css";

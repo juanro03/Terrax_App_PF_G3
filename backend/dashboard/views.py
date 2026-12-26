@@ -5,6 +5,7 @@ from django.db.models.functions import TruncMonth
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
+from usuarios.permissions import EsAdmin
 from .serializers import DashboardStatsSerializer
 
 # MODELOS REALES QUE USÁS
@@ -18,8 +19,8 @@ User = get_user_model()
 class DashboardStatsView(APIView):
     """
     Retorna todos los números y listas necesarias para el dashboard admin.
-    (SIN seguridad por ahora)
     """
+    permission_classes = [EsAdmin]
 
     def get(self, request, *args, **kwargs):
 

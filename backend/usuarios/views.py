@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth import get_user_model
 from .models import Usuario
+from .permissions import EsAdmin, es_admin
 from .serializers import UsuarioSerializer, CustomTokenObtainPairSerializer
 from django.template.loader import render_to_string
 from django.core.mail import EmailMultiAlternatives
@@ -14,7 +15,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
 
 from rest_framework import viewsets, status
-from rest_framework.decorators import action, api_view
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -24,6 +25,18 @@ from rest_framework.permissions import IsAuthenticated
 class UsuarioViewSet(viewsets.ModelViewSet):
     queryset = Usuario.objects.all()
     serializer_class = UsuarioSerializer
+
+    def get_permissions(self):
+        if self.action in ("create", "destroy"):
+            return [EsAdmin()]
+        return super().get_permissions()
+
+    def get_queryset(self):
+        # El productor solo puede ver y editar su propia cuenta
+        queryset = super().get_queryset()
+        if es_admin(self.request.user):
+            return queryset
+        return queryset.filter(pk=self.request.user.pk)
 
     @action(detail=True, methods=["post"], url_path="cambiar-password")
     def cambiar_password(self, request, pk=None):
@@ -105,6 +118,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 User = get_user_model()
 
 @api_view(["POST"])
+@permission_classes([EsAdmin])
 def enviar_notificacion(request):
     try:
         usuario_id = request.data.get("usuario_id")
@@ -141,6 +155,7 @@ def enviar_notificacion(request):
         return Response({"error": "Error interno"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @api_view(["DELETE"])
+@permission_classes([EsAdmin])
 def eliminar_notificaciones_mora(request):
     ids = request.data.get("ids", [])
 
@@ -151,6 +166,7 @@ def eliminar_notificaciones_mora(request):
     return Response({"message": "Notificaciones eliminadas correctamente"})
 
 @api_view(['PATCH'])
+@permission_classes([EsAdmin])
 def desactivar_usuario(request, pk):
     try:
         usuario = Usuario.objects.get(pk=pk)
@@ -177,6 +193,7 @@ def desactivar_usuario(request, pk):
     return Response({"mensaje": "Usuario desactivado correctamente"}, status=status.HTTP_200_OK)
 
 @api_view(["PATCH"])
+@permission_classes([EsAdmin])
 def activar_usuario(request, pk):
     try:
         user = Usuario.objects.get(pk=pk)
@@ -269,6 +286,7 @@ from .serializers import NotificacionMoraSerializer
 
 
 @api_view(["POST"])
+@permission_classes([EsAdmin])
 def enviar_notificacion(request):
     try:
         usuario_id = request.data.get("usuario_id")
@@ -308,6 +326,7 @@ def enviar_notificacion(request):
 
 
 @api_view(["GET"])
+@permission_classes([EsAdmin])
 def listar_notificaciones_mora(request):
     notificaciones = NotificacionMora.objects.all().order_by("-fecha")
     serializer = NotificacionMoraSerializer(notificaciones, many=True)

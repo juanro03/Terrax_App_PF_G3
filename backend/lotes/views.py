@@ -2,12 +2,14 @@ from django.apps import apps
 from django.utils.dateparse import parse_date
 from rest_framework import status, viewsets, serializers
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
 from tareas.models import Tarea
+from usuarios.permissions import filtrar_por_propietario
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from .models import (Lote, Siembra, Cosecha, Campania, Cobertura)
 from .serializers import (LoteSerializer, SiembraSerializer, CosechaSerializer, CampaniaSerializer, CoberturaSerializer)
 from .services import calcular_centroide
@@ -16,18 +18,25 @@ from django.core.mail import send_mail
 from django.conf import settings
 from django.core.files.storage import default_storage
 
+def lotes_visibles(user):
+    return filtrar_por_propietario(Lote.objects.all(), user, "campo__propietario")
+
+
 #   LOTES
 class LoteViewSet(viewsets.ModelViewSet):
     queryset = Lote.objects.all()
     serializer_class = LoteSerializer
-    permission_classes = [AllowAny]  # Cambiá a IsAuthenticated si lo necesitás
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return lotes_visibles(self.request.user)
 
     @action(detail=False, methods=["get"], url_path=r"por-campo/(?P<campo_id>[^/.]+)")
     def obtener_lotes_por_campo(self, request, campo_id=None):
         """
         GET /api/lotes/por-campo/<campo_id>/
         """
-        lotes = Lote.objects.filter(campo_id=campo_id)
+        lotes = self.get_queryset().filter(campo_id=campo_id)
         serializer = self.get_serializer(lotes, many=True)
         return Response(serializer.data)
     @action(detail=True, methods=["get"], url_path="clima")
@@ -88,7 +97,9 @@ class SiembraViewSet(viewsets.ModelViewSet):
 
     # Filtros /api/siembras/?start=&end=&campo=&lote=
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = filtrar_por_propietario(
+            super().get_queryset(), self.request.user, "lote__campo__propietario"
+        )
 
         start = self.request.query_params.get("start")
         end = self.request.query_params.get("end")
@@ -113,7 +124,7 @@ class SiembraViewSet(viewsets.ModelViewSet):
         Devuelve la ÚLTIMA siembra (por fecha) del lote.
         """
         siembra = (
-            Siembra.objects.filter(lote_id=lote_id)
+            self.get_queryset().filter(lote_id=lote_id)
             .order_by("-fecha", "-id")
             .first()
         )
@@ -143,7 +154,9 @@ class CoberturaViewSet(viewsets.ModelViewSet):
     serializer_class = CoberturaSerializer
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = filtrar_por_propietario(
+            super().get_queryset(), self.request.user, "lote__campo__propietario"
+        )
 
         start = self.request.query_params.get("start")
         end = self.request.query_params.get("end")
@@ -168,7 +181,7 @@ class CoberturaViewSet(viewsets.ModelViewSet):
         Devuelve la ÚLTIMA cobertura (por fecha) del lote.
         """
         cobertura = (
-            Cobertura.objects.filter(lote_id=lote_id)
+            self.get_queryset().filter(lote_id=lote_id)
             .order_by("-fecha", "-id")
             .first()
         )
@@ -203,7 +216,9 @@ class CosechaViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = filtrar_por_propietario(
+            super().get_queryset(), self.request.user, "lote__campo__propietario"
+        )
 
         start = self.request.query_params.get("start")
         end = self.request.query_params.get("end")
@@ -249,7 +264,9 @@ class CampaniaViewSet(viewsets.ModelViewSet):
 
 
     def get_queryset(self):
-        qs = super().get_queryset().select_related("lote")
+        qs = filtrar_por_propietario(
+            super().get_queryset(), self.request.user, "lote__campo__propietario"
+        ).select_related("lote")
 
         # Filtros: /api/campanias/?campo=&lote=&start=&end=&start_cosecha=&end_cosecha=
         campo = self.request.query_params.get("campo")
@@ -325,6 +342,8 @@ class FinalizarCampaniaView(APIView):
     def post(self, request, lote_id):
         
         
+        get_object_or_404(lotes_visibles(request.user), pk=lote_id)
+
         try:
             siembra = Siembra.objects.get(lote_id=lote_id)
         except Siembra.DoesNotExist:
@@ -382,6 +401,7 @@ class FinalizarCampaniaView(APIView):
 
 class HistorialPorLoteView(APIView):
     def get(self, request, lote_id):
+        get_object_or_404(lotes_visibles(request.user), pk=lote_id)
         historial = Campania.objects.filter(lote_id=lote_id).order_by("-fecha_siembra", "-id")
         serializer = CampaniaSerializer(historial, many=True)
         return Response(serializer.data)
@@ -401,17 +421,19 @@ class TrazabilidadView(APIView):
     GET /api/trazabilidad/?lote=<id>&inicio=YYYY-MM-DD&fin=YYYY-MM-DD
     Respuesta: [{id, tipo, fecha, descripcion, source_model, source_pk}, ...]
     """
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         lote_id = request.query_params.get("lote")
-        inicio  = parse_date(request.query_params.get("inicio"))
-        fin     = parse_date(request.query_params.get("fin"))
+        inicio  = parse_date(request.query_params.get("inicio") or "")
+        fin     = parse_date(request.query_params.get("fin") or "")
 
         if not lote_id or not inicio or not fin:
             return Response([], status=200)
         if inicio > fin:
             inicio, fin = fin, inicio
+
+        get_object_or_404(lotes_visibles(request.user), pk=lote_id)
 
         eventos = []
 

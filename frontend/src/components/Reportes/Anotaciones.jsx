@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import axios from "../../axiosconfig";
 import { Modal, Button } from "react-bootstrap";
 import "./Anotaciones.css";
 

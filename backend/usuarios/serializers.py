@@ -2,6 +2,7 @@
 from rest_framework import serializers
 from django.utils.timezone import now
 from .models import Usuario
+from .permissions import es_admin
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
@@ -46,6 +47,15 @@ class UsuarioSerializer(serializers.ModelSerializer):
             "username": {"required": False},
             "email": {"required": True},
         }
+
+    def get_fields(self):
+        # Solo un administrador puede cambiar el rol o el estado de una cuenta
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request is not None and not es_admin(request.user):
+            fields["rol"].read_only = True
+            fields["is_active"].read_only = True
+        return fields
 
     def get_dias_uso(self, obj):
         """

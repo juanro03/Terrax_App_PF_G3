@@ -2,7 +2,8 @@
 from rest_framework import viewsets
 from .models import Campo, Servicio     # <-- Servicio aquí debe estar definido en models.py
 from .serializers import CampoSerializer
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated
+from usuarios.permissions import filtrar_por_propietario
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -16,15 +17,12 @@ from email.mime.image import MIMEImage
 class CampoViewSet(viewsets.ModelViewSet):
     queryset = Campo.objects.all()
     serializer_class = CampoSerializer
-    permission_classes = [AllowAny]  # cambiar a IsAuthenticated en producción si corresponde
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        user = self.request.user
-        if not user.is_authenticated:
-            return Campo.objects.all()
-        if hasattr(user, 'rol') and user.rol == 'admin':
-            return Campo.objects.all()
-        return Campo.objects.filter(propietario=user)
+        return filtrar_por_propietario(
+            Campo.objects.all(), self.request.user, "propietario"
+        )
 
     def perform_create(self, serializer):
         serializer.save(propietario=self.request.user)

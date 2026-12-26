@@ -29,7 +29,6 @@ def calcular_centroide(coordenadas):
         return None, None
     return lat_sum / n, lon_sum / n
 
-print("🔑 OPENWEATHER_API_KEY:", OPENWEATHER_API_KEY)
 
 def obtener_forecast(lat, lon):
     if not OPENWEATHER_API_KEY:
